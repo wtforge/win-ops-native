@@ -60,13 +60,17 @@ impl SnapshotOptions {
 
 /// Builds a `std::process::Command` configured with `CREATE_NO_WINDOW` on Windows.
 pub fn command_no_window<S: AsRef<OsStr>>(program: S) -> Command {
-    let mut cmd = Command::new(program);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
+        let mut cmd = Command::new(program);
         cmd.creation_flags(CREATE_NO_WINDOW);
+        cmd
     }
-    cmd
+    #[cfg(not(windows))]
+    {
+        Command::new(program)
+    }
 }
 
 /// Converts a Windows `FILETIME` (100-ns intervals since `1601-01-01T00:00:00Z`)

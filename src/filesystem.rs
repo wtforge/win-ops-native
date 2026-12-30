@@ -33,14 +33,17 @@ pub struct RemoveReport {
 }
 
 fn is_reparse_metadata(metadata: &Metadata) -> bool {
-    let mut is_reparse = metadata.file_type().is_symlink();
     #[cfg(windows)]
     {
         use crate::win_util::FILE_ATTRIBUTE_REPARSE_POINT;
         use std::os::windows::fs::MetadataExt;
-        is_reparse |= metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0;
+        metadata.file_type().is_symlink()
+            || metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0
     }
-    is_reparse
+    #[cfg(not(windows))]
+    {
+        metadata.file_type().is_symlink()
+    }
 }
 
 /// Returns `Ok(true)` if `path` exists and is a symlink, NTFS junction, or
