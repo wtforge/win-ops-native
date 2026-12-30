@@ -1,0 +1,82 @@
+# win-ops-native
+
+> Zero-popup Windows native operations primitives for Rust: PID-reuse-safe UTC start-time inspection, hidden subprocess spawning, reparse-point-safe deletion/atomic writes, and volume capacity probes.
+
+- Toolkit: `wtforge`
+- Repository: https://github.com/wtforge/win-ops-native (private incubation pending final Clean-Room review)
+- Origin: Open-source Windows native primitives extracted from Yilong Studio (by Elon Qian)
+- Crate: `win-ops-native` `0.1.0`
+- License: `MIT OR Apache-2.0`
+- Edition: `2021`, MSRV: `1.78`
+- Dependencies: `anyhow = "1"`, `serde = { version = "1", features = ["derive"] }`, `serde_json = "1"`, Windows-only `windows-sys = "0.59"`
+- Error code prefix: `WIN_OPS_`
+
+## Core Documentation
+
+- [README.md](./README.md): Pure English overview, quick start, API table, safety invariants, and SemVer policy.
+- [README.zh-CN.md](./README.zh-CN.md): Standalone Simplified Chinese README.
+- [CHANGELOG.md](./CHANGELOG.md): Keep a Changelog release notes.
+- [CI Workflow](./.github/workflows/ci.yml): Windows and Ubuntu matrix checks (`fmt`, `clippy -D warnings`, `test`, `package --list`).
+- [MIT License](./LICENSE-MIT) | [Apache-2.0 License](./LICENSE-APACHE)
+
+## Modules & Public API
+
+### `win_ops_native::process`
+- `pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;`
+- `pub struct ProcessRecord { pid, parent_pid, name, executable_path, command_line, creation_time_100ns }`
+- `pub struct ProcessIdentity { pid, created_100ns, start_time_utc, executable_path }`
+- `pub struct SnapshotOptions { include_executable_path, include_command_line, include_creation_time, names_ci }`
+- `command_no_window<S: AsRef<OsStr>>(program: S) -> Command`
+- `filetime_100ns_to_utc_rfc3339(created_100ns: u64) -> Option<String>` (pure integer Howard Hinnant conversion, years `1601..=9999`, 100-ns precision)
+- `inspect_running_process(pid: u32) -> Result<Option<ProcessIdentity>>`
+- `process_start_time_utc(pid: u32) -> Result<Option<String>>`
+- `is_same_process_instance(pid: u32, expected_created_100ns: u64) -> Result<bool>`
+- `matches_process_start_time_utc(pid: u32, expected_utc: &str) -> Result<bool>`
+- `terminate_pid(pid: u32, wait_timeout: Duration) -> Result<bool>`
+- `terminate_pid_and_wait(pid: u32, wait_timeout: Duration) -> Result<bool>`
+- `terminate_pid_if_matches(identity: &ProcessIdentity, wait_timeout: Duration) -> Result<bool>`
+- `snapshot_processes(options: &SnapshotOptions) -> Result<Vec<ProcessRecord>>`
+- `descendants_from_records(records, root_pid, exclude_pid, max_depth, max_count) -> Vec<u32>`
+- `process_tree_descendants(root_pid, max_depth, max_count) -> Result<Vec<u32>>`
+- `query_process_executable_path(pid: u32) -> Result<Option<String>>`
+- `verify_same_user_and_session(pid: u32) -> Result<bool>`
+- `current_user_sid() -> Result<String>`
+- `normalize_windows_path(raw: &str) -> String`
+- `exe_path_matches(actual: &str, expected: &Path) -> bool`
+
+### `win_ops_native::filesystem`
+- `pub enum ReparsePolicy { Reject, UnlinkLink }` (default: `Reject`)
+- `pub struct RemoveReport { removed_files, removed_dirs, unlinked_reparse_points }`
+- `is_reparse_point(path: &Path) -> Result<bool>`
+- `reject_reparse_target(path: &Path) -> Result<()>`
+- `ensure_no_reparse_ancestors(path: &Path, stop_at: Option<&Path>) -> Result<()>`
+- `safe_remove_file(path: &Path) -> Result<bool>`
+- `safe_remove_dir_all(path: &Path) -> Result<bool>` (pre-flight fail-closed scan)
+- `safe_remove_dir_all_with_policy(path: &Path, policy: ReparsePolicy) -> Result<RemoveReport>`
+- `atomic_write(path: &Path, contents: &[u8]) -> Result<()>` (extended `\\?\` paths + bounded retry)
+- `atomic_write_new(path: &Path, contents: &[u8]) -> Result<()>` (exclusive create, refuses overwrite)
+
+### `win_ops_native::volume`
+- `pub struct VolumeSpace { available_bytes, total_bytes, free_bytes }`
+  - `used_bytes(&self) -> u64`, `available_ratio(&self) -> f64`, `has_available(&self, required_bytes: u64) -> bool`
+- `volume_space(path: &Path) -> Result<VolumeSpace>`
+- `volume_space_for_target(path: &Path) -> Result<VolumeSpace>` (walks up to nearest existing ancestor)
+- `has_free_space(path: &Path, required_bytes: u64) -> Result<bool>`
+- `volume_root_path(path: &Path) -> Result<Option<PathBuf>>`
+- `same_volume(a: &Path, b: &Path) -> Result<bool>`
+
+## Companion Ecosystem
+
+- `wtforge/worktree-pool`: Warm Git worktree slot pool and PID-reuse-safe reaper.
+- `wtforge/cargo-wtcache`: Multi-session hardlink CAS and rustc build cache coordinator.
+- `wtforge/agent-swarm`: Single-machine SQLite coordinator, no-self-review gates, and local merge train.
+- `wtforge/swarm-ui`: Embeddable 2D real-time swimlane UI shell.
+
+## Non-Windows Behavior & Key Error Codes
+- `WIN_OPS_PROCESS_WINDOWS_ONLY`, `WIN_OPS_VOLUME_WINDOWS_ONLY`
+- `WIN_OPS_REPARSE_POINT_REJECTED`
+- `WIN_OPS_ATOMIC_CREATE_NEW_FAILED`, `WIN_OPS_ATOMIC_REPLACE_FAILED`
+- `WIN_OPS_VOLUME_QUERY_FAILED`, `WIN_OPS_VOLUME_ANCESTOR_NOT_FOUND`
+
+## Non-Goals
+- No GUI dialogs, notifications, COM shell shortcuts, hardware probes, `tokio`, `chrono`, or `time`.
