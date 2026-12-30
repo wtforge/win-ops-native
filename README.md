@@ -7,7 +7,7 @@ English | [简体中文](./README.zh-CN.md)
 
 Zero-popup Windows native operations primitives for Rust automation tools, build agents, and worktree supervisors.
 
-- **Repository**: [https://github.com/wtforge/win-ops-native](https://github.com/wtforge/win-ops-native) *(private incubation pending final Clean-Room review)*
+- **Repository**: [https://github.com/wtforge/win-ops-native](https://github.com/wtforge/win-ops-native) *(public `v0.1.0` release)*
 - **Origin**: Open-source Windows native primitives extracted from **Yilong Studio** (by Elon Qian)
 - **License**: `MIT OR Apache-2.0`
 - **Toolkit**: Part of the **`wtforge`** open-source engineering suite

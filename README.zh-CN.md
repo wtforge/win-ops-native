@@ -7,7 +7,7 @@
 
 面向 Rust 自动化工具、构建代理与工作树管理器的零弹窗 Windows 原生运维原语库。
 
-- **仓库地址**：[https://github.com/wtforge/win-ops-native](https://github.com/wtforge/win-ops-native)（*完成 Clean-Room 脱敏审查前保持私有孵化状态*）
+- **仓库地址**：[https://github.com/wtforge/win-ops-native](https://github.com/wtforge/win-ops-native)（*已公开发布 `v0.1.0`*）
 - **来源**：提炼自 **一龙（Yilong Studio）** 的开源 Windows 原生运维原语（by Elon Qian）
 - **开源协议**：`MIT OR Apache-2.0`
 - **生态归属**：**`wtforge`** 开源工程工具套件成员仓
